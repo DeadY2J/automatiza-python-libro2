@@ -132,7 +132,7 @@ def test_cap14_llamada_real_simulada(monkeypatch):
     assert cab["Authorization"] == "Bearer clave-falsa"
     carga = kwargs["json"]
     assert carga["model"] == "gemini-3.6-flash"
-    assert carga["temperature"] == 0.2
+    assert "temperature" not in carga
     roles = [m["role"] for m in carga["messages"]]
     assert roles == ["system", "user"]
     assert len(carga["messages"][1]["content"]) == 4000
@@ -317,6 +317,21 @@ def campo_cron_valido(campo, minimo, maximo):
     return True
 
 
+def test_cap16_linea_crontab_del_libro():
+    md = RAIZ / "manuscrito" / "capitulos"
+    texto = (md / "16-programar-tareas.md").read_text(
+        encoding="utf-8"
+    )
+    bloque = re.search(r"```bash\n(.+?)\n```", texto, re.S)
+    campos = bloque.group(1).split()
+    rangos = [(0, 59), (0, 23), (1, 31), (1, 12), (0, 7)]
+    for campo, (lo, hi) in zip(campos[:5], rangos):
+        assert campo_cron_valido(campo, lo, hi), campo
+    assert campos[5].endswith("/.venv/bin/python")
+    assert campos[6].endswith("cap16_latido.py")
+    assert campos[7] == "--auto"
+    assert campos[-2:] == [campos[-2], "2>&1"]
+
 
 # ---------- Capítulo 17 ----------
 
@@ -465,9 +480,12 @@ def test_cap18_tiempo_sin_red_y_paraguas(caplog):
     assert "Lluvia: 80 % (Paraguas)" in res
 
 
-def test_cap18_discord(monkeypatch, capsys, caplog):
-    cap18.notificar_parte("Hola")
-    assert "Hola" in capsys.readouterr().out
+def test_cap18_discord(monkeypatch, caplog):
+    monkeypatch.delenv("DISCORD_WEBHOOK_URL", raising=False)
+    with caplog.at_level(logging.INFO):
+        cap18.notificar_parte("Hola")
+    assert "Hola" in caplog.text
+    caplog.clear()
     url = "https://discord.com/api/webhooks/1/abc"
     monkeypatch.setenv("DISCORD_WEBHOOK_URL", url)
     with mock.patch(
@@ -479,18 +497,19 @@ def test_cap18_discord(monkeypatch, capsys, caplog):
         "content": "Hola",
     }
     assert "enviado a Discord" in caplog.text
+    assert "Hola" in caplog.text
 
 
-def test_cap18_main_sin_red(mayordomo, monkeypatch, capsys):
+def test_cap18_main_sin_red(mayordomo, monkeypatch, caplog):
     monkeypatch.setattr(sys, "argv", ["x"])
     with mock.patch(
         "requests.get",
         side_effect=requests.ConnectionError("sin red"),
-    ):
+    ), caplog.at_level(logging.INFO):
         cap18.main()
-    out = capsys.readouterr().out
-    assert "Simulados 4 archivo(s)" in out
-    assert "[Simulado]." in out
+    assert "**Parte matinal de El Mayordomo**" in caplog.text
+    assert "Simulados 4 archivo(s)" in caplog.text
+    assert "[Simulado]." in caplog.text
     cfg = mayordomo / "entrada" / "mayordomo_config.json"
     assert b"\r\n" not in cfg.read_bytes()
 

@@ -162,6 +162,7 @@ def consultar_tiempo_hoy(lat, lon):
 
 
 def notificar_parte(resumen_txt):
+    logging.info("Parte del día:\n%s", resumen_txt)
     url = os.getenv("DISCORD_WEBHOOK_URL", "").strip()
     carga = {
         "username": "El Mayordomo",
@@ -169,12 +170,9 @@ def notificar_parte(resumen_txt):
     }
     if not url:
         logging.info(
-            "[MODO PRUEBA] Sin DISCORD_WEBHOOK_URL. "
-            "Parte matinal generado:"
+            "[MODO PRUEBA] Sin DISCORD_WEBHOOK_URL: "
+            "no se envía a Discord."
         )
-        print("\n" + "=" * 54)
-        print(resumen_txt)
-        print("=" * 54)
         return
 
     try:
@@ -182,7 +180,11 @@ def notificar_parte(resumen_txt):
         r.raise_for_status()
         logging.info("Parte enviado a Discord con éxito.")
     except requests.RequestException as err:
-        logging.error("Fallo al enviar a Discord: %s", err)
+        # El texto del error puede llevar la URL secreta.
+        logging.error(
+            "Fallo al enviar a Discord: %s",
+            type(err).__name__,
+        )
 
 
 def main():

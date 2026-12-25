@@ -75,7 +75,6 @@ def resumir_con_ia(nombre_archivo, texto):
                 ),
             },
         ],
-        "temperature": 0.2,
     }
     try:
         resp = requests.post(

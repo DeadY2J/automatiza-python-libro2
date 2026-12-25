@@ -21,7 +21,6 @@ carga = {
         },
         {"role": "user", "content": "Texto a resumir..."},
     ],
-    "temperature": 0.2,
 }
 resp = requests.post(
     url, headers=cabeceras, json=carga, timeout=30

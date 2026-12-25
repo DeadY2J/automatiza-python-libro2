@@ -6,6 +6,7 @@ requests.Response con la misma forma que las reales.
 """
 
 import json
+import ssl
 from unittest import mock
 
 import requests
@@ -302,9 +303,12 @@ def test_correo_envio_simulado(taller, monkeypatch):
     monkeypatch.setenv("SMTP_DESTINO", "tu@ejemplo.invalid")
     with mock.patch("smtplib.SMTP_SSL") as smtp:
         assert cap13c.enviar_correo("Asunto", "Cuerpo") is True
-    smtp.assert_called_once_with(
-        "smtp.ejemplo.invalid", 465, timeout=10
-    )
+    llamada = smtp.call_args
+    assert llamada.args == ("smtp.ejemplo.invalid", 465)
+    assert llamada.kwargs["timeout"] == 10
+    contexto = llamada.kwargs["context"]
+    assert contexto.verify_mode == ssl.CERT_REQUIRED
+    assert contexto.check_hostname is True
     sesion = smtp.return_value.__enter__.return_value
     sesion.login.assert_called_once_with(
         "yo@ejemplo.invalid", "clave-de-prueba"

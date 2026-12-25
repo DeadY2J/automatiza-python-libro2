@@ -192,7 +192,7 @@ def test_m18_es_viernes():
     assert m18.es_viernes(datetime(2026, 3, 19), forzar=True)
 
 
-def test_m18_boletin_forzado(tmp_path, monkeypatch, capsys):
+def test_m18_boletin_forzado(tmp_path, monkeypatch, caplog):
     for modulo in (cap18e, cap18, m18):
         monkeypatch.setattr(modulo, "BASE", tmp_path)
     monkeypatch.delenv("DISCORD_WEBHOOK_URL", raising=False)
@@ -201,7 +201,7 @@ def test_m18_boletin_forzado(tmp_path, monkeypatch, capsys):
     with mock.patch(
         "requests.get",
         side_effect=requests.ConnectionError("sin red"),
-    ):
+    ), caplog.at_level(logging.INFO):
         m18.main()
     boletin = (
         tmp_path / "salida" / "boletin_semanal.txt"
@@ -211,7 +211,7 @@ def test_m18_boletin_forzado(tmp_path, monkeypatch, capsys):
     backups = tmp_path / "copias" / "mayordomo_backups"
     total = sum(p.stat().st_size for p in backups.glob("*.zip"))
     assert f"Espacio que ocupan: {total} bytes" in boletin
-    assert "CIERRE SEMANAL" in capsys.readouterr().out
+    assert "CIERRE SEMANAL" in caplog.text
 
 
 def test_m18_sin_copias():

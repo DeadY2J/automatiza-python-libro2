@@ -32,7 +32,8 @@ def enviar_aviso_discord(texto):
         print("[ENVIADO] Alerta entregada a Discord.")
         return True
     except requests.RequestException as err:
-        print(f"[ERROR RED] No se pudo enviar: {err}")
+        tipo = type(err).__name__
+        print(f"[ERROR RED] No se pudo enviar: {tipo}")
         return False
 
 

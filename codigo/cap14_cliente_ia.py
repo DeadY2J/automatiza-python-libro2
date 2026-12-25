@@ -53,7 +53,6 @@ def consultar_ia(
             },
             {"role": "user", "content": recortado},
         ],
-        "temperature": 0.2,
     }
 
     try:

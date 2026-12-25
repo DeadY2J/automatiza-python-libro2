@@ -18,6 +18,7 @@ def deshacer_lote(ruta_json, simulacion):
     modo = "SIMULACIÓN" if simulacion else "REAL"
     print(f"=== Deshaciendo lote en modo {modo} ===")
 
+    pendientes = []
     for item in reversed(datos):
         orig = raiz / item["origen"]
         dest = raiz / item["destino"]
@@ -25,12 +26,14 @@ def deshacer_lote(ruta_json, simulacion):
             print(
                 f"[AVISO] No se encuentra {item['destino']}"
             )
+            pendientes.append(item)
             continue
         if orig.exists():
             print(
                 f"[AVISO] Ya existe {item['origen']}, "
                 "se omite"
             )
+            pendientes.append(item)
             continue
 
         if simulacion:
@@ -45,9 +48,19 @@ def deshacer_lote(ruta_json, simulacion):
                 f"[RESTAURADO] {dest.name} -> {orig.name}"
             )
 
-    if not simulacion:
-        ruta_json.unlink()
-        print("\nLote restaurado y registro JSON limpiado.")
+    if simulacion:
+        return
+    if pendientes:
+        pendientes.reverse()
+        texto = json.dumps(pendientes, indent=2)
+        ruta_json.write_text(texto + "\n", encoding="utf-8")
+        print(
+            f"\nSin restaurar: {len(pendientes)}. "
+            "Siguen anotados en el registro JSON."
+        )
+        return
+    ruta_json.unlink()
+    print("\nLote restaurado y registro JSON limpiado.")
 
 
 def main():

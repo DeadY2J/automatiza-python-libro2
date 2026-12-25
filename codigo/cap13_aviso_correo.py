@@ -3,6 +3,7 @@
 from email.message import EmailMessage
 import os
 import smtplib
+import ssl
 
 
 def leer_config_smtp():
@@ -66,7 +67,8 @@ def enviar_correo(asunto, cuerpo):
     )
     try:
         with smtplib.SMTP_SSL(
-            cfg["servidor"], cfg["puerto"], timeout=10
+            cfg["servidor"], cfg["puerto"], timeout=10,
+            context=ssl.create_default_context(),
         ) as smtp:
             smtp.login(cfg["usuario"], cfg["clave"])
             smtp.send_message(msg)

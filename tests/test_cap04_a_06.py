@@ -97,6 +97,27 @@ def test_renombrar_y_deshacer(taller):
     assert not ruta_json.exists()
 
 
+def test_deshacer_conserva_lo_pendiente(taller):
+    cap05e.crear_fotos_prueba()
+    base = taller / "entrada" / "fotos_desordenadas"
+    ruta_json = taller / "salida" / "ultimo_lote_fotos.json"
+    cap05.procesar_lote(base, ruta_json, False)
+    lote = json.loads(ruta_json.read_text(encoding="utf-8"))
+    omitida = lote[1]
+    intruso = taller / omitida["origen"]
+    intruso.write_text("intruso", encoding="utf-8")
+
+    cap05d.deshacer_lote(ruta_json, False)
+    quedan = json.loads(ruta_json.read_text(encoding="utf-8"))
+    assert quedan == [omitida]
+    assert intruso.read_text(encoding="utf-8") == "intruso"
+
+    intruso.unlink()
+    cap05d.deshacer_lote(ruta_json, False)
+    assert intruso.exists()
+    assert not ruta_json.exists()
+
+
 def test_rotacion_simulada_cuenta_la_nueva(taller, capsys):
     cap06e.preparar_escenario_backup()
     backups = taller / "copias" / "backups_proyecto"
